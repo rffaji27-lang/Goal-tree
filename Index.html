@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2027 목표 트리 ✨</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Pretendard & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(ellipse at 50% 0%, #1a2744 0%, #0b1120 55%, #060913 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    /* 밤하늘 은하수 & 별빛 배경 캔버스 */
+    #sky-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 유리구슬 오너먼트 애니메이션 */
+    @keyframes sway {
+      0%, 100% { transform: rotate(-2.5deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.88); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+
+    @keyframes starPulse {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.85)) drop-shadow(0 0 24px rgba(245, 158, 11, 0.55)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 18px rgba(253, 224, 71, 1)) drop-shadow(0 0 38px rgba(245, 158, 11, 0.8)); transform: scale(1.06); }
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -140%) scale(1.8); }
+    }
+
+    .ornament-node {
+      transform-origin: top center;
+      animation: sway var(--sway-dur, 4.5s) ease-in-out infinite;
+      animation-delay: var(--sway-delay, 0s);
+      transition: transform 0.25s ease, filter 0.25s ease;
+      cursor: pointer;
+    }
+
+    .ornament-node:hover,
+    .ornament-node:active {
+      filter: brightness(1.25);
+    }
+
+    .starlight-bulb {
+      animation: twinkle var(--tw-dur, 2.6s) ease-in-out infinite;
+      animation-delay: var(--tw-delay, 0s);
+    }
+
+    .tree-top-star {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: starPulse 3s ease-in-out infinite;
+    }
+
+    /* 글래스모피즘 패널 */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .sparkle-burst {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      font-size: 20px;
+      animation: floatUpFade 0.85s ease-out forwards;
+    }
+
+    /* 커스텀 스크롤바 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(251, 191, 36, 0.35);
+      border-radius: 999px;
+    }
+
+    /* 완성 상태 트리 글로우 */
+    .tree-completed-glow {
+      filter: drop-shadow(0 0 28px rgba(251, 191, 36, 0.45)) drop-shadow(0 0 55px rgba(245, 158, 11, 0.2));
+    }
+  </style>
+</head>
+<body class="relative flex flex-col min-h-screen select-none">
+  <!-- 밤하늘 별 & 눈 캔버스 -->
+  <canvas id="sky-canvas"></canvas>
+
+  <!-- 메인 앱 래퍼 -->
+  <div class="relative z-10 flex flex-col flex-1 w-full max-w-md mx-auto px-4 pt-5 pb-28">
+    <!-- 상단 헤더 -->
+    <header class="text-center mb-2">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-300/25 text-amber-200 text-xs font-medium tracking-wider mb-2">
+        <span>✨</span>
+        <span>나만의 2027년 목표 트리</span>
+      </div>
+      <h1 class="text-2xl sm:text-[26px] font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.45)]">
+        2027 GOAL TREE
+      </h1>
+      <p id="remaining-counter" class="text-sm text-slate-300 mt-1 font-medium">
+        남은 목표 <span class="text-amber-300 font-bold">6</span> / <span class="text-slate-200">6</span>
+      </p>
+
+      <!-- 상단 액션 버튼 바 -->
+      <div class="flex items-center justify-center gap-2 mt-3">
+        <button
+          id="btn-open-add"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-bold text-xs shadow-[0_0_18px_rgba(251,191,36,0.35)] active:scale-95 transition"
+        >
+          <span>＋</span>
+          <span>목표 추가</span>
+        </button>
+
+        <button
+          id="btn-toggle-list"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-panel text-slate-100 font-medium text-xs hover:bg-slate-800/70 active:scale-95 transition"
+        >
+          <span id="toggle-list-icon">📋</span>
+          <span id="toggle-list-text">목록 보기</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 카테고리 범례 -->
+    <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-300 my-2">
+      <span class="inline-flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+        성장 / 일상
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+        건강 / 재테크
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shadow-[0_0_8px_#fb7185]"></span>
+        취미 / 관계
+      </span>
+    </div>
+
+    <!-- 완성 축하 배너 (목표 0개 남았을 때 노출) -->
+    <div id="completion-banner" class="hidden glass-panel rounded-2xl p-4 my-2 border-amber-300/40 text-center shadow-[0_0_30px_rgba(251,191,36,0.25)]">
+      <div class="text-2xl mb-1">🎄✨</div>
+      <h2 class="text-base font-bold text-amber-200">완성된 크리스마스 트리!</h2>
+      <p class="text-xs text-slate-200 mt-1 leading-relaxed">
+        2027년의 모든 목표 오너먼트를 떼어내고<br />
+        반짝이는 별빛으로 가득 채웠어요. 정말 고생 많았어요!
+      </p>
+    </div>
+
+    <!-- 중앙 트리 뷰 -->
+    <main id="tree-view" class="flex-1 flex flex-col items-center justify-center relative my-1">
+      <div id="tree-svg-container" class="w-full max-w-[380px] aspect-[360/430] relative">
+        <!-- JS가 SVG 트리와 오너먼트를 동적으로 렌더링 -->
+      </div>
+      <p class="text-[11px] text-slate-400 mt-1 text-center">
+        오너먼트를 누르면 목표 확인 · 수정 · 떼어내기를 할 수 있어요 ✨
+      </p>
+
+      <!-- 트리에 12개 이상 달렸을 때 나머지 오너먼트를 보여주는 영역 -->
+      <div id="overflow-ornaments-section" class="hidden w-full mt-4">
+        <div class="flex items-center justify-between text-xs text-slate-300 mb-2 px-1">
+          <span class="font-bold text-amber-200">✨ 추가로 달아둔 오너먼트</span>
+          <span id="overflow-count" class="text-[11px] text-slate-400">0개</span>
+        </div>
+        <div id="overflow-ornaments-grid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+    </main>
+
+    <!-- 목록 카드 뷰 (토글 시 표시) -->
+    <section id="list-view" class="hidden flex-1 flex-col gap-2.5 my-2 pb-4">
+      <div id="goal-list-container" class="flex flex-col gap-2.5"></div>
+    </section>
+  </div>
+
+  <!-- 하단 플로팅 달성 보관함 바 -->
+  <div class="fixed bottom-4 left-0 right-0 z-30 px-4">
+    <div class="max-w-md mx-auto">
+      <button
+        id="btn-open-archive"
+        class="w-full glass-panel rounded-2xl p-3.5 flex items-center gap-3 active:scale-[0.98] transition text-left hover:border-amber-300/40"
+      >
+        <div class="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-300/30 flex items-center justify-center text-xl shrink-0">
+          🏆
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-bold text-amber-200">달성 보관함</span>
+            <span id="archive-summary" class="text-slate-300 font-medium">0 / 6 (0%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden">
+            <div
+              id="archive-progress-bar"
+              class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-300 transition-all duration-500"
+              style="width: 0%"
+            ></div>
+          </div>
+        </div>
+        <span class="text-slate-400 text-sm pl-1">›</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 모달 1: 오너먼트 상세 (떼어내기 / 삭제) -->
+  <div id="modal-detail" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-5 border-white/15 animate-[fadeIn_0.2s_ease]">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <span id="detail-category-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold">
+          카테고리
+        </span>
+        <button id="btn-close-detail" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 hover:text-white flex items-center justify-center text-lg">
+          ×
+        </button>
+      </div>
+
+      <h3 id="detail-title" class="text-lg font-bold text-white leading-snug mb-2">목표 제목</h3>
+      <p id="detail-deadline" class="text-xs text-slate-300 flex items-center gap-1.5 mb-5">
+        <span>🗓️</span>
+        <span>기한: -</span>
+      </p>
+
+      <div class="flex flex-col gap-2.5">
+        <button
+          id="btn-complete-goal"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-black text-sm shadow-[0_0_20px_rgba(251,191,36,0.35)] active:scale-[0.98] transition"
+        >
+          ✨ 트리에서 떼어내기 (달성 완료)
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="btn-edit-goal"
+            class="w-full py-2.5 rounded-xl bg-white/10 border border-white/15 text-slate-100 font-medium text-xs hover:bg-white/15 active:scale-[0.98] transition"
+          >
+            ✏️ 수정하기
+          </button>
+          <button
+            id="btn-delete-goal"
+            class="w-full py-2.5 rounded-xl bg-rose-500/10 border border-rose-400/25 text-rose-300 font-medium text-xs hover:bg-rose-500/20 active:scale-[0.98] transition"
+          >
+            🗑️ 삭제하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달 2: 목표 추가 / 수정 공용 모달 -->
+  <div id="modal-add" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-5 border-white/15">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-add-title" class="text-base font-bold text-amber-200">✨ 새 목표 오너먼트 달기</h3>
+        <button id="btn-close-add" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 hover:text-white flex items-center justify-center text-lg">
+          ×
+        </button>
+      </div>
+
+      <form id="form-add-goal" class="flex flex-col gap-3.5">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1.5 font-medium">카테고리</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="daycare" checked class="peer sr-only" />
+              <div class="text-center py-2 px-1 rounded-xl text-[11px] font-medium border border-white/10 bg-white/5 text-slate-300 peer-checked:bg-emerald-500/20 peer-checked:border-emerald-400 peer-checked:text-emerald-200 transition">
+                성장/일상
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="health" class="peer sr-only" />
+              <div class="text-center py-2 px-1 rounded-xl text-[11px] font-medium border border-white/10 bg-white/5 text-slate-300 peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-200 transition">
+                건강/재테크
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="hobby" class="peer sr-only" />
+              <div class="text-center py-2 px-1 rounded-xl text-[11px] font-medium border border-white/10 bg-white/5 text-slate-300 peer-checked:bg-rose-500/20 peer-checked:border-rose-400 peer-checked:text-rose-200 transition">
+                취미/관계
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="input-title" class="block text-xs text-slate-300 mb-1.5 font-medium">목표 내용</label>
+          <input
+            id="input-title"
+            type="text"
+            required
+            maxlength="60"
+            placeholder="예: 월급의 40% 적금 자동이체 유지하기"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+
+        <div>
+          <label for="input-deadline" class="block text-xs text-slate-300 mb-1.5 font-medium">기한 / D-Day (선택)</label>
+          <input
+            id="input-deadline"
+            type="text"
+            maxlength="25"
+            placeholder="예: 6월 말, 상반기, 매일"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+
+        <button
+          id="btn-submit-goal"
+          type="submit"
+          class="w-full mt-1 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-black text-sm shadow-[0_0_18px_rgba(251,191,36,0.35)] active:scale-[0.98] transition"
+        >
+          트리에 오너먼트 달기
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 모달 3: 달성 보관함 드로어 -->
+  <div id="modal-archive" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel w-full max-w-sm max-h-[82vh] flex flex-col rounded-3xl p-5 border-white/15">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-bold text-amber-200 flex items-center gap-1.5">
+            <span>🏆</span>
+            <span>달성 보관함</span>
+          </h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">트리에서 떼어낸 소중한 성취들이에요</p>
+        </div>
+        <button id="btn-close-archive" class="w-8 h-8 rounded-full bg-white/5 text-slate-300 hover:text-white flex items-center justify-center text-lg">
+          ×
+        </button>
+      </div>
+
+      <div id="archive-list-container" class="flex-1 overflow-y-auto custom-scroll flex flex-col gap-2.5 pr-1 my-2">
+        <!-- JS 렌더링 -->
+      </div>
+
+      <div class="pt-3 mt-1 border-t border-white/10 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-400">브라우저에 자동 저장됨</span>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="btn-clear-all"
+            class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-slate-300 hover:bg-rose-500/20 hover:text-rose-200 hover:border-rose-400/30 transition"
+          >
+            전체 비우기
+          </button>
+          <button
+            id="btn-reset-default"
+            class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-slate-300 hover:bg-amber-500/20 hover:text-amber-200 hover:border-amber-400/30 transition"
+          >
+            기본값 초기화
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 메시지 (alert 대체) -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300">
+    <div id="toast-inner" class="glass-panel px-4 py-2.5 rounded-full text-xs font-medium text-amber-100 border-amber-300/30 shadow-lg whitespace-nowrap">
+      메시지
+    </div>
+  </div>
+
+  <!-- 인라인 초기화 확인 모달 (confirm 대체) -->
+  <div id="modal-confirm-reset" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel w-full max-w-xs rounded-3xl p-5 text-center border-white/15">
+      <div class="text-2xl mb-2">🔄</div>
+      <h4 class="text-sm font-bold text-white mb-1.5">기본 6개 목표로 초기화할까요?</h4>
+      <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+        추가한 목표와 달성 보관함 기록이<br />처음 상태로 되돌아갑니다.
+      </p>
+      <div class="flex gap-2">
+        <button id="btn-cancel-reset" class="flex-1 py-2.5 rounded-xl bg-white/10 text-slate-200 text-xs font-medium">취소</button>
+        <button id="btn-confirm-reset" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-bold">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************
+     * 1. 데이터 & 카테고리 설정
+     *************************************************************/
+    const STORAGE_KEY = 'goal_tree_2027_universal_v1';
+
+    const CATEGORIES = {
+      daycare: {
+        label: '성장 / 일상',
+        shortLabel: '성장/일상',
+        color: '#10b981',
+        light: '#34d399',
+        gradStart: '#6ee7b7',
+        gradEnd: '#047857',
+        badgeClass: 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+      },
+      health: {
+        label: '건강 / 재테크',
+        shortLabel: '건강/재테크',
+        color: '#f59e0b',
+        light: '#fbbf24',
+        gradStart: '#fde68a',
+        gradEnd: '#b45309',
+        badgeClass: 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+      },
+      hobby: {
+        label: '취미 / 관계',
+        shortLabel: '취미/관계',
+        color: '#f43f5e',
+        light: '#fb7185',
+        gradStart: '#fecdd3',
+        gradEnd: '#be123c',
+        badgeClass: 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+      }
+    };
+
+    // 트리 위에 예쁘게 배치될 오너먼트 슬롯 좌표 (SVG viewBox 360x430 기준)
+    const TREE_SLOTS = [
+      { x: 180, y: 122 },
+      { x: 142, y: 162 },
+      { x: 218, y: 162 },
+      { x: 180, y: 204 },
+      { x: 118, y: 224 },
+      { x: 242, y: 224 },
+      { x: 148, y: 266 },
+      { x: 212, y: 266 },
+      { x: 98,  y: 288 },
+      { x: 262, y: 288 },
+      { x: 180, y: 312 },
+      { x: 124, y: 332 },
+      { x: 236, y: 332 },
+      { x: 162, y: 140 },
+      { x: 198, y: 140 },
+      { x: 128, y: 192 }
+    ];
+
+    const DEFAULT_GOALS = [
+      {
+        id: 'g1',
+        category: 'daycare',
+        title: '한 달에 책 1권 읽기',
+        deadline: '매월 말',
+        completed: false,
+        completedAt: null
+      },
+      {
+        id: 'g2',
+        category: 'daycare',
+        title: '매일 물 1L 이상 마시기',
+        deadline: '매일 루틴',
+        completed: false,
+        completedAt: null
+      },
+      {
+        id: 'g3',
+        category: 'health',
+        title: '주 3회 30분 이상 산책하기',
+        deadline: '상반기',
+        completed: false,
+        completedAt: null
+      },
+      {
+        id: 'g4',
+        category: 'health',
+        title: '비상금 통장 만들고 조금씩 모으기',
+        deadline: '1월 내',
+        completed: false,
+        completedAt: null
+      },
+      {
+        id: 'g5',
+        category: 'hobby',
+        title: '소중한 사람에게 먼저 안부 연락하기',
+        deadline: '분기별 1회',
+        completed: false,
+        completedAt: null
+      },
+      {
+        id: 'g6',
+        category: 'hobby',
+        title: '나만의 휴식 시간 매일 30분 챙기기',
+        deadline: '매일 루틴',
+        completed: false,
+        completedAt: null
+      }
+    ];
+
+    let goals = loadGoals();
+    let selectedGoalId = null;
+    let editingGoalId = null;
+    let isListView = false;
+
+    function loadGoals() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        console.warn('localStorage load failed', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_GOALS));
+    }
+
+    function saveGoals() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+      } catch (e) {
+        console.warn('localStorage save failed', e);
+      }
+    }
+
+    function getTodayStamp() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}.${m}.${d}`;
+    }
+
+    function getShortLabel(title) {
+      const clean = title.trim();
+      return clean.length > 7 ? clean.slice(0, 7) + '…' : clean;
+    }
+
+    /*************************************************************
+     * 2. 토스트 & 반짝이 이펙트
+     *************************************************************/
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      inner.textContent = msg;
+      toast.style.opacity = '1';
+      toast.style.transform = 'translate(-50%, 6px)';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translate(-50%, 0px)';
+      }, 2200);
+    }
+
+    function triggerSparkles(x, y) {
+      const emojis = ['✨', '⭐', '💛', '🌟'];
+      for (let i = 0; i < 8; i++) {
+        const el = document.createElement('div');
+        el.className = 'sparkle-burst';
+        el.textContent = emojis[i % emojis.length];
+        const offsetX = (Math.random() - 0.5) * 90;
+        const offsetY = (Math.random() - 0.5) * 50;
+        el.style.left = `${x + offsetX}px`;
+        el.style.top = `${y + offsetY}px`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 900);
+      }
+    }
+
+    /*************************************************************
+     * 3. SVG 트리 & 오너먼트 렌더링
+     *************************************************************/
+    function renderAll() {
+      const activeGoals = goals.filter(g => !g.completed);
+      const completedGoals = goals.filter(g => g.completed);
+      const total = goals.length;
+      const pct = total === 0 ? 0 : Math.round((completedGoals.length / total) * 100);
+
+      // 헤더 카운터
+      document.getElementById('remaining-counter').innerHTML =
+        `남은 목표 <span class="text-amber-300 font-bold">${activeGoals.length}</span> / <span class="text-slate-200">${total}</span>`;
+
+      // 하단 달성 보관함 바
+      document.getElementById('archive-summary').textContent =
+        `${completedGoals.length} / ${total} (${pct}%)`;
+      document.getElementById('archive-progress-bar').style.width = `${pct}%`;
+
+      // 완성 배너 표시 여부
+      const banner = document.getElementById('completion-banner');
+      if (total > 0 && activeGoals.length === 0) {
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      renderTreeSVG(activeGoals.length === 0 && total > 0);
+      renderOverflowOrnaments(activeGoals);
+      renderListView(activeGoals);
+      renderArchiveList(completedGoals);
+    }
+
+    function renderTreeSVG(isAllCompleted) {
+      const container = document.getElementById('tree-svg-container');
+
+      // 트리 SVG 위에는 최대 12개의 슬롯(또는 전체 중 앞쪽 12개)을 렌더링
+      const treeGoals = goals.slice(0, 12);
+      const nodesMarkup = treeGoals.map((goal, idx) => {
+        const slot = TREE_SLOTS[idx % TREE_SLOTS.length];
+        const cat = CATEGORIES[goal.category] || CATEGORIES.hobby;
+
+        if (goal.completed) {
+          // 떼어낸 자리에 남는 따뜻한 별빛 전구
+          const twDur = (2.1 + (idx % 4) * 0.4).toFixed(1);
+          const twDelay = ((idx % 5) * 0.35).toFixed(2);
+          return `
+            <g class="starlight-bulb" style="--tw-dur:${twDur}s; --tw-delay:${twDelay}s;">
+              <circle cx="${slot.x}" cy="${slot.y}" r="${isAllCompleted ? 13 : 9}" fill="url(#bulbGlow)" opacity="${isAllCompleted ? 0.95 : 0.78}" />
+              <circle cx="${slot.x}" cy="${slot.y}" r="${isAllCompleted ? 4.2 : 3.2}" fill="#fef08a" />
+              <path d="M${slot.x} ${slot.y - 6} L${slot.x + 1.2} ${slot.y - 1.2} L${slot.x + 6} ${slot.y} L${slot.x + 1.2} ${slot.y + 1.2} L${slot.x} ${slot.y + 6} L${slot.x - 1.2} ${slot.y + 1.2} L${slot.x - 6} ${slot.y} L${slot.x - 1.2} ${slot.y - 1.2} Z" fill="#fffbeb" opacity="0.9" />
+            </g>
+          `;
+        } else {
+          // 유리구슬 오너먼트
+          const swayDur = (3.8 + (idx % 4) * 0.6).toFixed(1);
+          const swayDelay = ((idx % 5) * 0.4).toFixed(2);
+          const label = getShortLabel(goal.title);
+          return `
+            <g class="ornament-node" data-id="${goal.id}" style="--sway-dur:${swayDur}s; --sway-delay:${swayDelay}s;" role="button" tabindex="0">
+              <!-- 고리 & 끈 -->
+              <line x1="${slot.x}" y1="${slot.y - 24}" x2="${slot.x}" y2="${slot.y - 16}" stroke="#fde68a" stroke-width="1.4" opacity="0.8" />
+              <rect x="${slot.x - 4}" y="${slot.y - 19}" width="8" height="4" rx="1.5" fill="#fbbf24" />
+              <!-- 외부 발광 -->
+              <circle cx="${slot.x}" cy="${slot.y}" r="22" fill="${cat.color}" opacity="0.22" />
+              <!-- 구슬 본체 -->
+              <circle cx="${slot.x}" cy="${slot.y}" r="18" fill="url(#grad-${goal.category})" stroke="${cat.light}" stroke-width="1.2" />
+              <!-- 유리 하이라이트 -->
+              <ellipse cx="${slot.x - 6}" cy="${slot.y - 7}" rx="5" ry="2.8" transform="rotate(-35 ${slot.x - 6} ${slot.y - 7})" fill="#ffffff" opacity="0.55" />
+              <!-- 짧은 라벨 -->
+              <text x="${slot.x}" y="${slot.y + 3}" text-anchor="middle" fill="#ffffff" font-size="7.2" font-weight="700" style="text-shadow: 0 1px 2px rgba(0,0,0,0.85);">
+                ${label}
+              </text>
+            </g>
+          `;
+        }
+      }).join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 360 430" class="w-full h-full ${isAllCompleted ? 'tree-completed-glow' : ''}" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- 트리 잎사귀 그라데이션 -->
+            <linearGradient id="treeLayer1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e6b4a" />
+              <stop offset="100%" stop-color="#0d3b28" />
+            </linearGradient>
+            <linearGradient id="treeLayer2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#18593d" />
+              <stop offset="100%" stop-color="#0a2e1f" />
+            </linearGradient>
+            <linearGradient id="treeLayer3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#134a33" />
+              <stop offset="100%" stop-color="#072217" />
+            </linearGradient>
+            <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#452716" />
+              <stop offset="50%" stop-color="#6b3e26" />
+              <stop offset="100%" stop-color="#361e10" />
+            </linearGradient>
+
+            <!-- 카테고리별 유리구슬 그라데이션 -->
+            <radialGradient id="grad-daycare" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#6ee7b7" />
+              <stop offset="55%" stop-color="#10b981" />
+              <stop offset="100%" stop-color="#064e3b" />
+            </radialGradient>
+            <radialGradient id="grad-health" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fef08a" />
+              <stop offset="55%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#78350f" />
+            </radialGradient>
+            <radialGradient id="grad-hobby" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fecdd3" />
+              <stop offset="55%" stop-color="#f43f5e" />
+              <stop offset="100%" stop-color="#881337" />
+            </radialGradient>
+
+            <!-- 전구 발광 -->
+            <radialGradient id="bulbGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="1" />
+              <stop offset="45%" stop-color="#fbbf24" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- 바닥 은은한 눈 언덕 -->
+          <ellipse cx="180" cy="402" rx="125" ry="18" fill="#1e293b" opacity="0.65" />
+          <ellipse cx="180" cy="399" rx="95" ry="12" fill="#334155" opacity="0.4" />
+
+          <!-- 나무 기둥 -->
+          <rect x="160" y="346" width="40" height="54" rx="5" fill="url(#trunkGrad)" />
+
+          <!-- 트리 하단층 -->
+          <path d="M180 185 L62 356 Q180 374 298 356 Z" fill="url(#treeLayer3)" stroke="#2d7a58" stroke-width="0.6" opacity="0.98" />
+          <!-- 트리 중간층 -->
+          <path d="M180 118 L86 276 Q180 292 274 276 Z" fill="url(#treeLayer2)" stroke="#38946b" stroke-width="0.7" />
+          <!-- 트리 상단층 -->
+          <path d="M180 60 L114 188 Q180 202 246 188 Z" fill="url(#treeLayer1)" stroke="#4ade80" stroke-width="0.6" />
+
+          <!-- 따뜻한 알전구 줄 -->
+          <path d="M138 148 Q180 172 222 148" fill="none" stroke="#fde68a" stroke-width="1.4" opacity="0.65" />
+          <path d="M108 228 Q180 264 252 228" fill="none" stroke="#fde68a" stroke-width="1.5" opacity="0.65" />
+          <path d="M78 320 Q180 356 282 320" fill="none" stroke="#fde68a" stroke-width="1.6" opacity="0.65" />
+
+          <!-- 기본 장식 작은 알전구들 -->
+          <circle cx="152" cy="157" r="2.6" fill="#fef08a" />
+          <circle cx="180" cy="161" r="2.8" fill="#fde68a" />
+          <circle cx="208" cy="157" r="2.6" fill="#fef08a" />
+          <circle cx="130" cy="242" r="2.6" fill="#fde68a" />
+          <circle cx="180" cy="248" r="2.8" fill="#fef08a" />
+          <circle cx="230" cy="242" r="2.6" fill="#fde68a" />
+          <circle cx="110" cy="332" r="2.8" fill="#fef08a" />
+          <circle cx="155" cy="340" r="2.6" fill="#fde68a" />
+          <circle cx="205" cy="340" r="2.8" fill="#fef08a" />
+          <circle cx="250" cy="332" r="2.6" fill="#fde68a" />
+
+          <!-- 꼭대기 골드 별 -->
+          <g class="tree-top-star">
+            <path d="M180 32 L187.5 51 L208 52.5 L192.2 65.5 L197.2 85 L180 74.2 L162.8 85 L167.8 65.5 L152 52.5 L172.5 51 Z"
+                  fill="#fde047" stroke="#fef9c3" stroke-width="1.2" />
+          </g>
+
+          <!-- 동적 오너먼트 / 별빛 전구 -->
+          ${nodesMarkup}
+        </svg>
+      `;
+
+      // 오너먼트 클릭 이벤트 연결
+      container.querySelectorAll('.ornament-node').forEach(node => {
+        node.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDetailModal(node.dataset.id);
+        });
+      });
+    }
+
+    function renderOverflowOrnaments(activeGoals) {
+      const section = document.getElementById('overflow-ornaments-section');
+      const grid = document.getElementById('overflow-ornaments-grid');
+      const countEl = document.getElementById('overflow-count');
+
+      // 트리 12개 슬롯 이후에 추가된 목표 중 아직 완료되지 않은 목표만 표시
+      const overflowGoals = goals.slice(12).filter(g => !g.completed);
+
+      if (overflowGoals.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      countEl.textContent = `${overflowGoals.length}개`;
+      grid.innerHTML = overflowGoals.map(g => {
+        const cat = CATEGORIES[g.category] || CATEGORIES.hobby;
+        return `
+          <button
+            class="glass-panel rounded-2xl p-2.5 flex items-center gap-2 text-left hover:border-amber-300/40 active:scale-[0.98] transition"
+            data-overflow-id="${g.id}"
+          >
+            <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${cat.color}; box-shadow:0 0 8px ${cat.light};"></span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-[10px] font-bold" style="color:${cat.light};">${g.deadline || '기한 없음'}</span>
+              <span class="block text-[11px] text-white truncate">${g.title}</span>
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-overflow-id]').forEach(btn => {
+        btn.addEventListener('click', () => openDetailModal(btn.dataset.overflowId));
+      });
+    }
+
+    function renderArchiveList(completedGoals) {
+      const container = document.getElementById('archive-list-container');
+      if (completedGoals.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center text-slate-400 text-xs leading-relaxed">
+            아직 떼어낸 오너먼트가 없어요.<br />
+            트리에서 첫 번째 목표를 달성해 보세요 ✨
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = completedGoals.map(g => {
+        const cat = CATEGORIES[g.category] || CATEGORIES.hobby;
+        return `
+          <div class="rounded-2xl bg-slate-900/65 border border-white/10 p-3 flex items-start gap-2.5">
+            <span class="text-base mt-0.5">✨</span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 text-[10px] text-slate-400 mb-0.5">
+                <span style="color:${cat.light}; font-weight:700;">${cat.shortLabel}</span>
+                <span>${g.completedAt || ''}</span>
+              </div>
+              <div class="text-xs text-slate-100 leading-snug break-keep">${g.title}</div>
+            </div>
+            <button
+              class="btn-restore px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] text-slate-300 hover:bg-amber-400/20 hover:text-amber-200 shrink-0"
+              data-id="${g.id}"
+            >
+              복구
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.btn-restore').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = goals.find(g => g.id === btn.dataset.id);
+          if (target) {
+            target.completed = false;
+            target.completedAt = null;
+            saveGoals();
+            renderAll();
+            showToast('오너먼트를 다시 트리에 달았어요');
+          }
+        });
+      });
+    }
+
+    /*************************************************************
+     * 4. 모달 제어 및 이벤트 바인딩
+     *************************************************************/
+    const modalDetail = document.getElementById('modal-detail');
+    const modalAdd = document.getElementById('modal-add');
+    const modalArchive = document.getElementById('modal-archive');
+    const modalConfirmReset = document.getElementById('modal-confirm-reset');
+
+    function openDetailModal(goalId) {
+      const goal = goals.find(g => g.id === goalId);
+      if (!goal) return;
+      selectedGoalId = goalId;
+      const cat = CATEGORIES[goal.category] || CATEGORIES.hobby;
+
+      const badge = document.getElementById('detail-category-badge');
+      badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${cat.badgeClass}`;
+      badge.textContent = cat.label;
+
+      document.getElementById('detail-title').textContent = goal.title;
+      document.getElementById('detail-deadline').innerHTML = `<span>🗓️</span><span>기한: ${goal.deadline || '자유'}</span>`;
+
+      modalDetail.classList.remove('hidden');
+      modalDetail.classList.add('flex');
+    }
+
+    function closeModal(el) {
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    document.getElementById('btn-close-detail').addEventListener('click', () => closeModal(modalDetail));
+    modalDetail.addEventListener('click', (e) => { if (e.target === modalDetail) closeModal(modalDetail); });
+
+    // 트리에서 떼어내기 (달성 완료)
+    document.getElementById('btn-complete-goal').addEventListener('click', (e) => {
+      const target = goals.find(g => g.id === selectedGoalId);
+      if (!target) return;
+
+      target.completed = true;
+      target.completedAt = getTodayStamp();
+      saveGoals();
+
+      const rect = e.target.getBoundingClientRect();
+      triggerSparkles(rect.left + rect.width / 2, rect.top);
+
+      closeModal(modalDetail);
+      renderAll();
+
+      const remaining = goals.filter(g => !g.completed).length;
+      if (remaining === 0) {
+        showToast('🎄 모든 목표 달성! 크리스마스 트리 완성!');
+      } else {
+        showToast('✨ 보관함으로 옮겼어요! 별빛이 하나 켜졌네요');
+      }
+    });
+
+    // 목표 삭제
+    document.getElementById('btn-delete-goal').addEventListener('click', () => {
+      goals = goals.filter(g => g.id !== selectedGoalId);
+      saveGoals();
+      closeModal(modalDetail);
+      renderAll();
+      showToast('목표를 삭제했어요');
+    });
+
+    // 목표 수정 버튼 (상세 모달 -> 수정 모달로 전환)
+    document.getElementById('btn-edit-goal').addEventListener('click', () => {
+      const target = goals.find(g => g.id === selectedGoalId);
+      if (!target) return;
+
+      editingGoalId = target.id;
+      document.getElementById('modal-add-title').textContent = '✏️ 목표 오너먼트 수정';
+      document.getElementById('btn-submit-goal').textContent = '수정 내용 저장하기';
+      document.getElementById('input-title').value = target.title;
+      document.getElementById('input-deadline').value = target.deadline || '';
+      const radio = document.querySelector(`input[name="category"][value="${target.category}"]`);
+      if (radio) radio.checked = true;
+
+      closeModal(modalDetail);
+      modalAdd.classList.remove('hidden');
+      modalAdd.classList.add('flex');
+    });
+
+    // 목표 추가 모달
+    document.getElementById('btn-open-add').addEventListener('click', () => {
+      editingGoalId = null;
+      document.getElementById('modal-add-title').textContent = '✨ 새 목표 오너먼트 달기';
+      document.getElementById('btn-submit-goal').textContent = '트리에 오너먼트 달기';
+      document.getElementById('form-add-goal').reset();
+      modalAdd.classList.remove('hidden');
+      modalAdd.classList.add('flex');
+    });
+    document.getElementById('btn-close-add').addEventListener('click', () => closeModal(modalAdd));
+    modalAdd.addEventListener('click', (e) => { if (e.target === modalAdd) closeModal(modalAdd); });
+
+    document.getElementById('form-add-goal').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('input-title').value.trim();
+      const deadline = document.getElementById('input-deadline').value.trim() || '2027년 내';
+      const category = document.querySelector('input[name="category"]:checked').value;
+
+      if (!title) return;
+
+      if (editingGoalId) {
+        const target = goals.find(g => g.id === editingGoalId);
+        if (target) {
+          target.title = title;
+          target.deadline = deadline;
+          target.category = category;
+        }
+        editingGoalId = null;
+        showToast('✏️ 목표 내용을 수정했어요');
+      } else {
+        goals.push({
+          id: 'g_' + Date.now(),
+          category,
+          title,
+          deadline,
+          completed: false,
+          completedAt: null
+        });
+        showToast('✨ 새 오너먼트를 트리에 달았어요');
+      }
+
+      saveGoals();
+      closeModal(modalAdd);
+      renderAll();
+    });
+
+    // 목록 보기 렌더링
+    function renderListView(activeGoals) {
+      const container = document.getElementById('goal-list-container');
+      if (activeGoals.length === 0) {
+        container.innerHTML = `
+          <div class="glass-panel rounded-2xl p-6 text-center text-slate-300 text-xs">
+            남은 목표가 없어요. <span class="text-amber-300 font-bold">+ 목표 추가</span>로 새 목표를 달아보세요 ✨
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = activeGoals.map(g => {
+        const cat = CATEGORIES[g.category] || CATEGORIES.hobby;
+        return `
+          <button
+            class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 text-left w-full hover:border-amber-300/40 active:scale-[0.98] transition"
+            data-list-id="${g.id}"
+          >
+            <span class="w-4 h-4 rounded-full shrink-0" style="background:${cat.color}; box-shadow:0 0 10px ${cat.light};"></span>
+            <span class="flex-1 min-w-0">
+              <span class="flex items-center gap-2 text-[10px] mb-0.5">
+                <span class="font-bold" style="color:${cat.light};">${cat.shortLabel}</span>
+                <span class="text-slate-400">${g.deadline || '2027년 내'}</span>
+              </span>
+              <span class="block text-xs font-medium text-white break-keep">${g.title}</span>
+            </span>
+            <span class="text-slate-400 text-sm">›</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-list-id]').forEach(btn => {
+        btn.addEventListener('click', () => openDetailModal(btn.dataset.listId));
+      });
+    }
+
+    // 트리 보기 / 목록 보기 토글
+    document.getElementById('btn-toggle-list').addEventListener('click', () => {
+      isListView = !isListView;
+      const treeView = document.getElementById('tree-view');
+      const listView = document.getElementById('list-view');
+      const icon = document.getElementById('toggle-list-icon');
+      const text = document.getElementById('toggle-list-text');
+
+      if (isListView) {
+        treeView.classList.add('hidden');
+        listView.classList.remove('hidden');
+        listView.classList.add('flex');
+        icon.textContent = '🎄';
+        text.textContent = '트리 보기';
+      } else {
+        listView.classList.add('hidden');
+        listView.classList.remove('flex');
+        treeView.classList.remove('hidden');
+        icon.textContent = '📋';
+        text.textContent = '목록 보기';
+      }
+    });
+
+    // 달성 보관함 모달
+    document.getElementById('btn-open-archive').addEventListener('click', () => {
+      modalArchive.classList.remove('hidden');
+      modalArchive.classList.add('flex');
+    });
+    document.getElementById('btn-close-archive').addEventListener('click', () => closeModal(modalArchive));
+    modalArchive.addEventListener('click', (e) => { if (e.target === modalArchive) closeModal(modalArchive); });
+
+    // 전체 비우기 (나만의 목표로 새로 시작)
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      goals = [];
+      saveGoals();
+      closeModal(modalArchive);
+      renderAll();
+      showToast('트리를 모두 비웠어요. 나만의 목표를 추가해 보세요!');
+    });
+
+    // 기본값 초기화 확인 모달
+    document.getElementById('btn-reset-default').addEventListener('click', () => {
+      modalConfirmReset.classList.remove('hidden');
+      modalConfirmReset.classList.add('flex');
+    });
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => closeModal(modalConfirmReset));
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      goals = JSON.parse(JSON.stringify(DEFAULT_GOALS));
+      saveGoals();
+      closeModal(modalConfirmReset);
+      closeModal(modalArchive);
+      renderAll();
+      showToast('기본 6개 목표로 초기화했어요');
+    });
+
+    // 밤하늘 별 & 눈 캔버스 애니메이션
+    function initSkyCanvas() {
+      const canvas = document.getElementById('sky-canvas');
+      const ctx = canvas.getContext('2d');
+      let width, height;
+      const stars = [];
+      const snows = [];
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      for (let i = 0; i < 70; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height * 0.75,
+          r: Math.random() * 1.4 + 0.3,
+          a: Math.random(),
+          da: (Math.random() - 0.5) * 0.02
+        });
+      }
+
+      for (let i = 0; i < 38; i++) {
+        snows.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2 + 0.8,
+          vy: Math.random() * 0.6 + 0.25,
+          vx: (Math.random() - 0.5) * 0.3
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+
+        // 반짝이는 별
+        stars.forEach(s => {
+          s.a += s.da;
+          if (s.a <= 0.15 || s.a >= 1) s.da *= -1;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 250, 220, ${s.a})`;
+          ctx.fill();
+        });
+
+        // 부드럽게 내리는 눈
+        snows.forEach(f => {
+          f.y += f.vy;
+          f.x += f.vx;
+          if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
+          if (f.x > width) f.x = 0;
+          if (f.x < 0) f.x = width;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.fill();
+        });
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    // 초기 실행
+    window.onload = function () {
+      initSkyCanvas();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
